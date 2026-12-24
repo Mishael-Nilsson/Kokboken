@@ -397,6 +397,10 @@
             cursor: pointer;
         }
             [hidden] { display: none !important; }
+      #menuBtn{position:fixed;top:10px;right:10px;z-index:60;width:46px;height:46px;font-size:24px;border-radius:12px;border:1px solid #333;background:#111;color:#fff}
+  #badge{position:absolute;top:-6px;right:-6px;background:#ef4444;border-radius:10px;font-size:13px;padding:1px 7px}
+  #menu{position:fixed;top:62px;right:10px;z-index:60;width:230px;background:#111;border:1px solid #333;border-radius:14px;padding:10px 10px 2px}
+  .row-p{border:2px solid #34d399;background:rgba(52,211,153,.18);color:#34d399;border-radius:10px;padding:2px 10px}
     </style>
 </head>
 <body>
@@ -417,7 +421,7 @@
                 <button type="button" id="nyBtn" class="action-btn ny">+ Ny</button>
                 <button type="button" id="importBtn" class="action-btn">Import</button>
                 <button type="button" id="exportBtn" class="action-btn">Export</button>
-                <button type="button" id="deleteAllBtn" class="action-btn danger">Radera alla</button>
+                
                 <input id="importFileInput" type="file" accept=".json,application/json" style="display:none">
             </div>
             <div class="meta-bar">
@@ -429,7 +433,7 @@
                 </div>
             </div>
         </div>
-        <div style="display:flex;gap:8px"><button type="button" id="usersBtn" class="load-more-btn" style="margin:0 0 10px">Användare</button><button type="button" id="logoutBtn" class="load-more-btn" style="margin:0 0 10px">Logga ut</button></div>
+        <div style="display:flex;gap:8px"></div>
 <button type="button" id="scanBtn" class="load-more-btn" style="margin:0 0 10px">Skanna etikett</button>
         <input id="scanInput" type="file" accept="image/*" capture="environment" hidden>
         <div id="scanStatus" style="color:#9ca3af;font-weight:700" aria-live="polite"></div>
@@ -437,11 +441,19 @@
         <div id="resultsStage" class="results-stage"></div>
     </div>
 
-    <div id="authScreen" class="modal-backdrop" style="display:flex;background:#000;z-index:200"><div class="modal-card">
+    <button id="menuBtn" type="button" aria-label="Meny" hidden>☰<span id="badge" hidden></span></button>
+<div id="menu" hidden><button id="reqBtn" type="button" class="load-more-btn" style="margin:0 0 8px">Förfrågningar</button><button id="usersBtn" type="button" class="load-more-btn" style="margin:0 0 8px">Användare</button><button id="newUserBtn" type="button" class="load-more-btn" style="margin:0 0 8px">Ny användare</button><button id="deleteAllBtn" type="button" class="load-more-btn" style="margin:0 0 8px">Radera alla</button><button id="logoutBtn" type="button" class="load-more-btn" style="margin:0 0 8px">Logga ut</button></div>
+<div id="reqModal" class="modal-backdrop"><div class="modal-card" style="max-height:85vh;overflow:auto"><h2 class="modal-title">Förfrågningar</h2><div id="reqList"></div><button id="reqClose" type="button" class="load-more-btn" style="margin:0 0 8px">Stäng</button></div></div>
+<div id="newUserModal" class="modal-backdrop"><div class="modal-card"><h2 class="modal-title">Ny användare</h2>
+<div class="form-group"><label for="nuName">Användarnamn</label><input id="nuName" autocapitalize="none" autocomplete="off"></div>
+<div class="form-group"><label for="nuPin">Kod (4 siffror)</label><input id="nuPin" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+<div class="form-group"><label for="nuRole">Behörighet</label><select id="nuRole" style="width:100%;padding:10px"><option value="viewer">Endast läsa</option><option value="editor">Läsa och föreslå ändringar</option></select></div>
+<button id="nuSave" type="button" class="load-more-btn" style="margin:0 0 8px">Skapa</button><button id="nuClose" type="button" class="load-more-btn" style="margin:0 0 8px">Stäng</button></div></div>
+<div id="authScreen" class="modal-backdrop" style="display:flex;background:#000;z-index:200"><div class="modal-card">
 <h2 class="modal-title">Logga in</h2>
-<div class="form-group"><label for="authEmail">E-post</label><input id="authEmail" type="email"></div>
-<div class="form-group"><label for="authPass">Lösenord</label><input id="authPass" type="password"></div>
-<button id="loginBtn" type="button" class="load-more-btn" style="margin:0 0 10px">Logga in</button><button id="signupBtn" type="button" class="load-more-btn" style="margin:0 0 10px">Skapa konto</button>
+<div class="form-group"><label for="authEmail">Användarnamn</label><input id="authEmail" autocapitalize="none"></div>
+<div class="form-group"><label for="authPass">Kod</label><input id="authPass" type="password"></div>
+<button id="loginBtn" type="button" class="load-more-btn" style="margin:0 0 10px">Logga in</button>
 <button id="logoutBtn2" type="button" class="load-more-btn" style="margin:0 0 10px" hidden>Logga ut</button><p id="authMsg" aria-live="polite"></p></div></div>
 <div id="usersModal" class="modal-backdrop"><div class="modal-card" style="max-height:85vh;overflow:auto"><h2 class="modal-title">Användare</h2><div id="usersList"></div><button id="usersClose" type="button" class="load-more-btn" style="margin:0 0 10px">Stäng</button></div></div>
 <div id="editModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
@@ -483,15 +495,15 @@
 
     <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, signOut } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, runTransaction } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
+import { initializeFirestore, persistentLocalCache, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot, runTransaction } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
 
 const app = initializeApp({apiKey:'AIzaSyClmiRSim49BcDq7Ce1MPSLJwNGiJkdj_A',authDomain:'dhl-cam-sak.firebaseapp.com',projectId:'dhl-cam-sak',appId:'1:1008686004240:web:cb32449f99e53ce539f295'});
 const auth = getAuth(app);
 const db = initializeFirestore(app, { localCache: persistentLocalCache() });
 const $ = id => document.getElementById(id);
 const SIZE = 500, F = { company:'co', street:'a', post:'p', p:'lp', px:'pp', area:'om' };
-let chunks = [], rows = [], role = '', limit = 50, mode = 'all', editing = null, stop = [];
+let myName = '', chunks = [], rows = [], role = '', limit = 50, mode = 'all', editing = null, stop = [];
 const canEdit = () => role === 'editor' || role === 'admin';
 const norm = v => String(v || '').toLowerCase().trim();
 const esc = v => String(v || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -515,7 +527,7 @@ function render() {
   const span = (c, v, pre = '') => v ? '<span class="' + c + '">' + pre + esc(v) + '</span>' : '';
   const div = (c, v) => v ? '<div class="' + c + '">' + esc(v) + '</div>' : '';
   $('resultsStage').innerHTML = (list.slice(0, limit).map(r =>
-    '<div class="row-item"><div class="row-header"><div class="row-p-group">' + span('row-p', r.lp) + span('row-px', r.pp, 'PX ') + span('row-post', r.p) +
+    '<div class="row-item"><div class="row-header"><div class="row-p-group">' + span('row-p', r.lp, 'P ') + span('row-px', r.pp, 'PX ') + span('row-post', r.p) +
     '</div><div class="row-right">' + (canEdit() ? '<button type="button" class="edit-btn" data-id="' + esc(r.i) + '">Edit</button>' : '') +
     '</div></div>' + div('row-company', r.co) + div('row-street', r.a) + div('row-area', r.om) +
     '</div>').join('') || '<div class="empty-state">Inga träffar</div>')
@@ -541,17 +553,19 @@ $('editForm').onsubmit = async e => {
   e.preventDefault();
   const v = {};
   for (const [n, k] of Object.entries(F)) v[k] = $('edit' + (n === 'px' ? 'PX' : n === 'p' ? 'P' : n[0].toUpperCase() + n.slice(1))).value.trim();
-  const row = editing, last = chunks[chunks.length - 1];
+  const row = editing;
   close();
+  if (role !== 'admin') return propose(row ? 'edit' : 'add', row, v);
   try {
     if (row) await change(row.chunk, l => l.map(r => r.i === row.i ? { ...r, ...v } : r));
-    else await change(last && last.rows.length < SIZE ? last.id : chunkId(nextNo()), l => [...l, { i: newId(), ...v, d: '' }]);
+    else await addRow(v);
   } catch (err) { fail(); }
 };
 $('deleteItemBtn').onclick = async () => {
   const row = editing;
   if (!confirm('Vill du ta bort den här posten?')) return;
   close();
+  if (role !== 'admin') return propose('delete', row, {});
   try { await change(row.chunk, l => l.filter(r => r.i !== row.i)); } catch (err) { fail(); }
 };
 $('cancelEditBtn').onclick = close;
@@ -594,25 +608,85 @@ const pills = document.querySelectorAll('.pill');
 pills.forEach(b => b.onclick = () => { pills.forEach(x => x.classList.toggle('active', x === b)); mode = b.dataset.mode; limit = 50; render(); });
 
 const msg = t => $('authMsg').textContent = t;
-async function login(create) {
-  const email = $('authEmail').value.trim(), pass = $('authPass').value;
+const toEmail = n => n.includes('@') ? n.toLowerCase() : n.toLowerCase() + '@kodboken.local';
+$('loginBtn').onclick = async () => {
+  const name = $('authEmail').value.trim(), code = $('authPass').value;
+  try { await signInWithEmailAndPassword(auth, toEmail(name), name.includes('@') ? code : 'kb-' + code); }
+  catch (e) { msg('Fel användarnamn eller kod.'); }
+};
+$('logoutBtn').onclick = $('logoutBtn2').onclick = () => { $('menu').hidden = true; signOut(auth); };
+$('menuBtn').onclick = () => $('menu').hidden = !$('menu').hidden;
+$('menu').addEventListener('click', () => $('menu').hidden = true);
+
+$('newUserBtn').onclick = () => $('newUserModal').classList.add('open');
+$('nuClose').onclick = () => $('newUserModal').classList.remove('open');
+let second = null;
+$('nuSave').onclick = async () => {
+  const name = $('nuName').value.trim().toLowerCase(), pin = $('nuPin').value;
+  if (!/^[a-z0-9._-]{2,20}$/.test(name) || !/^\d{4}$/.test(pin)) return alert('Namn: 2–20 tecken (a–z, 0–9). Kod: 4 siffror.');
   try {
-    if (create) await sendEmailVerification((await createUserWithEmailAndPassword(auth, email, pass)).user);
-    else await signInWithEmailAndPassword(auth, email, pass);
-  } catch (e) { msg('Fel: kontrollera e-post och lösenord (minst 6 tecken).'); }
+    // A second app instance creates the account without signing the admin out.
+    second = second || getAuth(initializeApp(app.options, 'second'));
+    const { user } = await createUserWithEmailAndPassword(second, toEmail(name), 'kb-' + pin);
+    await setDoc(doc(db, 'users', user.uid), { email: user.email, name, role: $('nuRole').value });
+    await signOut(second);
+    $('nuName').value = $('nuPin').value = '';
+    $('newUserModal').classList.remove('open');
+    alert('Användaren är skapad.');
+  } catch (e) { alert(e.code === 'auth/email-already-in-use' ? 'Namnet är upptaget.' : 'Det gick inte att skapa användaren.'); }
+};
+
+// Changes from users wait here until the admin approves them.
+let requests = [];
+const LABEL = { co:'Företag', a:'Adress', p:'Postnr', lp:'P', pp:'PX', om:'Område' };
+const TYPE = { add:'Lägg till', edit:'Ändra', delete:'Ta bort' };
+async function propose(type, row, values) {
+  try {
+    await addDoc(collection(db, 'requests'), { uid: auth.currentUser.uid, name: myName, type, chunk: row ? row.chunk : '', rowId: row ? row.i : '', old: row ? JSON.stringify(row) : '', values: JSON.stringify(values), time: Date.now() });
+    alert('Skickat till admin för godkännande.');
+  } catch (e) { fail(); }
 }
-$('loginBtn').onclick = () => login(false);
-$('signupBtn').onclick = () => login(true);
-$('logoutBtn').onclick = $('logoutBtn2').onclick = () => signOut(auth);
+const addRow = v => { const last = chunks[chunks.length - 1]; return change(last && last.rows.length < SIZE ? last.id : chunkId(nextNo()), l => [...l, { i: newId(), ...v, d: '' }]); };
+function showRequests() {
+  const n = role === 'admin' ? requests.length : 0;
+  $('badge').hidden = !n; $('badge').textContent = n;
+  $('reqBtn').textContent = 'Förfrågningar (' + n + ')';
+  $('reqList').innerHTML = requests.map(q => {
+    const old = q.old ? JSON.parse(q.old) : {}, v = JSON.parse(q.values);
+    const lines = Object.entries(LABEL).map(([k, t]) => {
+      if (q.type === 'edit' && (old[k] || '') !== (v[k] || '')) return t + ': ' + esc(old[k] || '–') + ' → ' + esc(v[k] || '–');
+      const x = q.type === 'add' ? v[k] : q.type === 'delete' ? old[k] : '';
+      return x ? t + ': ' + esc(x) : '';
+    }).filter(Boolean).join('<br>');
+    return '<div class="row-item"><b>' + esc(q.name) + '</b> – ' + TYPE[q.type] + '<br>' + (q.type === 'edit' ? esc(old.a || old.co) + '<br>' : '') + lines +
+      '<div><button type="button" class="edit-btn" data-ok="' + q.id + '">Godkänn</button> <button type="button" class="edit-btn" data-no="' + q.id + '">Avslå</button></div></div>';
+  }).join('') || 'Inga förfrågningar';
+}
+$('reqBtn').onclick = () => $('reqModal').classList.add('open');
+$('reqClose').onclick = () => $('reqModal').classList.remove('open');
+$('reqList').onclick = async e => {
+  const id = e.target.dataset.ok || e.target.dataset.no, q = requests.find(x => x.id === id);
+  if (!q) return;
+  e.target.disabled = true;
+  try {
+    if (e.target.dataset.ok) {
+      const v = JSON.parse(q.values);
+      if (q.type === 'add') await addRow(v);
+      else if (!rows.some(r => r.i === q.rowId)) alert('Posten finns inte längre.');
+      else await change(q.chunk, l => q.type === 'delete' ? l.filter(r => r.i !== q.rowId) : l.map(r => r.i === q.rowId ? { ...r, ...v } : r));
+    }
+    await deleteDoc(doc(db, 'requests', id));
+  } catch (err) { e.target.disabled = false; fail(); }
+};
 
 $('usersBtn').onclick = async () => {
   const box = $('usersList');
   box.textContent = '';
   for (const d of (await getDocs(collection(db, 'users'))).docs) {
     const line = document.createElement('label'), sel = document.createElement('select');
-    line.textContent = d.data().email;
+    line.textContent = d.data().name || d.data().email;
     line.style.cssText = 'display:block;margin-bottom:10px;word-break:break-all';
-    for (const [v, t] of [['pending','Väntar'],['viewer','Läsare'],['editor','Redaktör'],['admin','Admin'],['blocked','Spärrad']]) sel.add(new Option(t, v));
+    for (const [v, t] of [['viewer','Endast läsa'],['editor','Föreslå ändringar'],['admin','Admin'],['blocked','Spärrad']]) sel.add(new Option(t, v));
     sel.value = d.data().role;
     sel.disabled = d.id === auth.currentUser.uid;
     sel.style.cssText = 'display:block;width:100%;padding:8px';
@@ -627,13 +701,16 @@ function show() {
   const ok = ['viewer','editor','admin'].includes(role);
   $('authScreen').style.display = ok ? 'none' : 'flex';
   $('nyBtn').hidden = !canEdit();
-  for (const id of ['importBtn','exportBtn','deleteAllBtn','usersBtn']) $(id).hidden = role !== 'admin';
+  for (const id of ['importBtn','exportBtn','deleteAllBtn','usersBtn','newUserBtn','reqBtn']) $(id).hidden = role !== 'admin';
+  $('menuBtn').hidden = !ok;
+  if (!ok) $('menu').hidden = true;
+  showRequests();
   render();
 }
 
 onAuthStateChanged(auth, async user => {
   stop.forEach(f => f()); stop = [];
-  chunks = []; rows = []; role = ''; show(); close(); $('usersModal').classList.remove('open');
+  chunks = []; rows = []; role = ''; requests = []; show(); $('reqModal').classList.remove('open'); $('newUserModal').classList.remove('open'); $('authPass').value = ''; close(); $('usersModal').classList.remove('open');
   $('logoutBtn2').hidden = !user;
   if (!user) return msg('');
   msg('Laddar…');
@@ -641,16 +718,23 @@ onAuthStateChanged(auth, async user => {
     await user.reload(); await user.getIdToken(true);
     const ref = doc(db, 'users', user.uid);
     const mine = await getDoc(ref);
-    if (!mine.exists() || mine.data().role !== 'admin') {
-      // The rules only accept this for the owner's verified address.
-      try { await setDoc(ref, { email: user.email, role: 'admin' }); }
-      catch (e) { if (!mine.exists()) await setDoc(ref, { email: user.email, role: 'pending' }); }
+    if (user.emailVerified && (!mine.exists() || mine.data().role !== 'admin')) {
+      // The rules only accept this for the owner's address.
+      try { await setDoc(ref, { email: user.email, role: 'admin' }); } catch (e) {}
     }
-    let data = null;
+    let data = null, inbox = null;
     stop.push(onSnapshot(ref, s => {
       role = s.data()?.role || '';
+      myName = s.data()?.name || user.email;
+      if (role === 'admin' && !inbox) {
+        inbox = onSnapshot(collection(db, 'requests'), snap => {
+          requests = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.time - b.time);
+          showRequests();
+        }, fail);
+        stop.push(inbox);
+      }
       const ok = ['viewer','editor','admin'].includes(role);
-      msg(ok ? '' : 'Ditt konto väntar på godkännande.');
+      msg(ok ? '' : 'Kontot saknar behörighet.');
       if (ok && !data) {
         data = onSnapshot(collection(db, 'chunks'), snap => {
           chunks = snap.docs.map(d => ({ id: d.id, rows: JSON.parse(d.data().json) })).sort((a, b) => a.id.localeCompare(b.id));
