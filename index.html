@@ -446,6 +446,9 @@
 <div class="form-group"><label for="nuPin">Kod (4 siffror)</label><input id="nuPin" inputmode="numeric" maxlength="4" autocomplete="off"></div>
 <div class="form-group"><label for="nuRole">Behörighet</label><select id="nuRole" style="width:100%;padding:10px"><option value="viewer">Endast läsa</option><option value="editor">Läsa och föreslå ändringar</option></select></div>
 <button id="nuSave" type="button" class="load-more-btn" style="margin:0 0 8px">Skapa</button><button id="nuClose" type="button" class="load-more-btn" style="margin:0 0 8px">Stäng</button></div></div>
+<div id="cropModal" class="modal-backdrop"><div class="modal-card"><h2 class="modal-title">Markera texten</h2><p>Dra med fingret runt adressen.</p>
+<canvas id="cropCanvas" style="display:block;margin:auto;max-width:100%;max-height:55vh;touch-action:none"></canvas>
+<button id="cropOk" type="button" class="load-more-btn" style="margin:8px 0 0">Läs markerat</button><button id="cropAll" type="button" class="load-more-btn" style="margin:8px 0 0">Läs hela bilden</button><button id="cropCancel" type="button" class="load-more-btn" style="margin:8px 0 0">Avbryt</button></div></div>
 <div id="authScreen" class="modal-backdrop" style="display:flex;background:#000;z-index:200"><div class="modal-card">
 <h2 class="modal-title">Logga in</h2>
 <div class="form-group"><label for="authEmail">Användarnamn</label><input id="authEmail" autocapitalize="none"></div>
@@ -795,6 +798,51 @@ const scanBtn = document.getElementById('scanBtn');
             });
         }
 
+        // Let the user drag a rectangle over the part of the photo that should be read.
+        function chooseArea(img) {
+            return new Promise(resolve => {
+                const c = document.getElementById('cropCanvas'), x = c.getContext('2d'), ok = document.getElementById('cropOk');
+                const modal = document.getElementById('cropModal');
+                c.width = img.width; c.height = img.height;
+                let start = null, box = null;
+                const draw = () => {
+                    x.drawImage(img, 0, 0);
+                    if (!box) return;
+                    x.strokeStyle = '#34d399'; x.lineWidth = Math.max(4, c.width / 150);
+                    x.strokeRect(box.x, box.y, box.w, box.h);
+                };
+                const point = e => {
+                    const r = c.getBoundingClientRect();
+                    const clamp = (v, max) => Math.max(0, Math.min(max, v));
+                    return { x: clamp((e.clientX - r.left) * c.width / r.width, c.width), y: clamp((e.clientY - r.top) * c.height / r.height, c.height) };
+                };
+                c.onpointerdown = e => { c.setPointerCapture(e.pointerId); start = point(e); box = null; ok.disabled = true; draw(); };
+                c.onpointermove = e => {
+                    if (!start) return;
+                    const q = point(e);
+                    box = { x: Math.min(start.x, q.x), y: Math.min(start.y, q.y), w: Math.abs(q.x - start.x), h: Math.abs(q.y - start.y) };
+                    ok.disabled = box.w < 20 || box.h < 20;
+                    draw();
+                };
+                c.onpointerup = c.onpointercancel = () => { start = null; };
+                const done = result => { modal.classList.remove('open'); resolve(result); };
+                ok.onclick = () => {
+                    const part = document.createElement('canvas');
+                    // Small selections are enlarged, which helps the text reading.
+                    const k = Math.max(1, Math.min(3, 1200 / box.w));
+                    part.width = Math.round(box.w * k); part.height = Math.round(box.h * k);
+                    part.getContext('2d').drawImage(img, box.x, box.y, box.w, box.h, 0, 0, part.width, part.height);
+                    done(part);
+                };
+                document.getElementById('cropAll').onclick = () => done(img);
+                document.getElementById('cropCancel').onclick = () => done(null);
+                ok.disabled = true;
+                draw();
+                scanStatus.textContent = '';
+                modal.classList.add('open');
+            });
+        }
+
         scanBtn.addEventListener('click', () => {
             scanInput.value = '';
             scanInput.click();
@@ -814,7 +862,10 @@ const scanBtn = document.getElementById('scanBtn');
                 canvas.width = Math.round(img.width * scale);
                 canvas.height = Math.round(img.height * scale);
                 canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-                const result = await Tesseract.recognize(canvas, 'swe');
+                const part = await chooseArea(canvas);
+                if (!part) { scanStatus.textContent = ''; scanBtn.disabled = false; return; }
+                scanStatus.textContent = 'Läser texten…';
+                const result = await Tesseract.recognize(part, 'swe');
                 showScanWords(result.data.text);
             } catch (err) {
                 scanStatus.textContent = 'Kunde inte läsa bilden. Kontrollera internet och försök igen.';
