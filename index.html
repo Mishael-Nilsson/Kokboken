@@ -419,9 +419,6 @@
             </div>
             <div class="action-bar">
                 <button type="button" id="nyBtn" class="action-btn ny">+ Ny</button>
-                <button type="button" id="importBtn" class="action-btn">Import</button>
-                <button type="button" id="exportBtn" class="action-btn">Export</button>
-                
                 <input id="importFileInput" type="file" accept=".json,application/json" style="display:none">
             </div>
             <div class="meta-bar">
@@ -442,7 +439,7 @@
     </div>
 
     <button id="menuBtn" type="button" aria-label="Meny" hidden>☰<span id="badge" hidden></span></button>
-<div id="menu" hidden><button id="reqBtn" type="button" class="load-more-btn" style="margin:0 0 8px">Förfrågningar</button><button id="usersBtn" type="button" class="load-more-btn" style="margin:0 0 8px">Användare</button><button id="newUserBtn" type="button" class="load-more-btn" style="margin:0 0 8px">Ny användare</button><button id="deleteAllBtn" type="button" class="load-more-btn" style="margin:0 0 8px">Radera alla</button><button id="logoutBtn" type="button" class="load-more-btn" style="margin:0 0 8px">Logga ut</button></div>
+<div id="menu" hidden><button id="reqBtn" type="button" class="load-more-btn" style="margin:0 0 8px">Förfrågningar</button><button id="usersBtn" type="button" class="load-more-btn" style="margin:0 0 8px">Användare</button><button id="newUserBtn" type="button" class="load-more-btn" style="margin:0 0 8px">Ny användare</button><button id="importBtn" type="button" class="load-more-btn" style="margin:0 0 8px">Import</button><button id="exportBtn" type="button" class="load-more-btn" style="margin:0 0 8px">Export</button><button id="deleteAllBtn" type="button" class="load-more-btn" style="margin:0 0 8px">Radera alla</button><button id="logoutBtn" type="button" class="load-more-btn" style="margin:0 0 8px">Logga ut</button></div>
 <div id="reqModal" class="modal-backdrop"><div class="modal-card" style="max-height:85vh;overflow:auto"><h2 class="modal-title">Förfrågningar</h2><div id="reqList"></div><button id="reqClose" type="button" class="load-more-btn" style="margin:0 0 8px">Stäng</button></div></div>
 <div id="newUserModal" class="modal-backdrop"><div class="modal-card"><h2 class="modal-title">Ny användare</h2>
 <div class="form-group"><label for="nuName">Användarnamn</label><input id="nuName" autocapitalize="none" autocomplete="off"></div>
