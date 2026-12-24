@@ -683,11 +683,18 @@ $('usersBtn').onclick = async () => {
     const line = document.createElement('label'), sel = document.createElement('select');
     line.textContent = d.data().name || d.data().email;
     line.style.cssText = 'display:block;margin-bottom:10px;word-break:break-all';
-    for (const [v, t] of [['viewer','Endast läsa'],['editor','Föreslå ändringar'],['admin','Admin'],['blocked','Spärrad']]) sel.add(new Option(t, v));
+    for (const [v, t] of [['viewer','Endast läsa'],['editor','Föreslå ändringar'],['admin','Admin'],['blocked','Spärrad'],['remove','Ta bort']]) sel.add(new Option(t, v));
     sel.value = d.data().role;
     sel.disabled = d.id === auth.currentUser.uid;
     sel.style.cssText = 'display:block;width:100%;padding:8px';
-    sel.onchange = () => updateDoc(d.ref, { role: sel.value }).catch(fail);
+    let current = d.data().role;
+    sel.onchange = async () => {
+      try {
+        if (sel.value !== 'remove') { await updateDoc(d.ref, { role: sel.value }); current = sel.value; }
+        else if (confirm('Vill du ta bort användaren ' + (d.data().name || d.data().email) + '?')) { await deleteDoc(d.ref); line.remove(); }
+        else sel.value = current;
+      } catch (e) { sel.value = current; fail(); }
+    };
     line.append(sel); box.append(line);
   }
   $('usersModal').classList.add('open');
